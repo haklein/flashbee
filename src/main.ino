@@ -504,6 +504,9 @@ void drawSensorLost() {
   spr.pushSprite(0, 0);
 }
 
+// Display-only conversion; sensor data, thresholds and MQTT stay in km.
+static unsigned kmToMi(unsigned km) { return (km * 621u + 500u) / 1000u; }
+
 // ── Main UI ────────────────────────────────────────────────────
 void drawUI() {
   if (!sensorOk) { drawSensorLost(); return; }
@@ -568,9 +571,9 @@ void drawUI() {
     if (lastDistRaw == DIST_UNKNOWN || strikeCount == 0) {
       snprintf(actBuf, sizeof(actBuf), "ACTIVITY");
     } else if (lastDistRaw == DIST_OVERHEAD) {
-      snprintf(actBuf, sizeof(actBuf), "ACTIVITY  <6 km");
+      snprintf(actBuf, sizeof(actBuf), "ACTIVITY  <4 mi");
     } else {
-      snprintf(actBuf, sizeof(actBuf), "ACTIVITY  %u km", (unsigned)lastDistRaw);
+      snprintf(actBuf, sizeof(actBuf), "ACTIVITY  %u mi", kmToMi(lastDistRaw));
     }
     spr.drawString(actBuf, CX, 16);
   } else {
@@ -608,17 +611,17 @@ void drawUI() {
     spr.drawString("distance unknown", CX, 108);
   } else if (lastDistRaw == DIST_OUT_OF_RANGE) {
     spr.setTextColor(heroColor, C_BG);
-    spr.setTextSize(3); spr.drawString(">40", CX, 80);
-    spr.setTextSize(2); spr.drawString("km", CX, 105);
+    spr.setTextSize(3); spr.drawString(">25", CX, 80);
+    spr.setTextSize(2); spr.drawString("mi", CX, 105);
   } else if (lastDistRaw == DIST_OVERHEAD) {
     spr.setTextColor(C_REDORG, C_BG);
     spr.setTextSize(2); spr.drawString("OVERHEAD", CX, 78);
     spr.setTextColor(heroColor, C_BG);
-    spr.drawString("< 6 km", CX, 100);
+    spr.drawString("< 4 mi", CX, 100);
   } else {
     spr.setTextColor(heroColor, C_BG);
-    spr.setTextSize(6); spr.drawString(String(lastDistRaw), CX, 80);
-    spr.setTextSize(3); spr.drawString("km", CX, 112);
+    spr.setTextSize(6); spr.drawString(String(kmToMi(lastDistRaw)), CX, 80);
+    spr.setTextSize(3); spr.drawString("mi", CX, 112);
   }
 
   spr.drawFastHLine(44, 128, 152, C_DIM);
@@ -1365,10 +1368,14 @@ void drawSettings() {
 void setup() {
   Serial.begin(115200);
 
+  // A full 240x240x16 buffer (115200 B) exceeds the largest free heap block
+  // on the C3 (114676 B); 238 rows fits. The 2 missing rows are at the very
+  // bottom edge of the round panel.
+
   tft.init();
   tft.setRotation(0);
   tft.fillScreen(C_BG);
-  spr.createSprite(240, 240);
+  if (!spr.createSprite(240, 238)) Serial.println("[gfx] sprite alloc failed");
   spr.setTextFont(1);
   memset(tickEnergy, 0, sizeof(tickEnergy));
 
