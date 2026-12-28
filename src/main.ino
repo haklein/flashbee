@@ -1232,6 +1232,9 @@ void onTap(int16_t x, int16_t y) {
   }
 }
 
+static uint32_t lastTouchLowMs = 0;
+#define TOUCH_RELEASE_MS 120
+
 void pollTouch() {
   bool isLow = (digitalRead(TOUCH_INT) == LOW);
   if (isLow) {
@@ -1256,8 +1259,13 @@ void pollTouch() {
       touchY = ry;
       touchPressed = true;
     }
+    lastTouchLowMs = millis();
     return;
   }
+  // The controller's INT can go high briefly mid-gesture. Without this
+  // debounce that looks like a release followed by a new touch, which
+  // toggles the screen twice during one swipe.
+  if (touchPressed && (millis() - lastTouchLowMs) < TOUCH_RELEASE_MS) return;
   if (touchPressed) {
     int16_t dx = touchX - touchDownX;
     int16_t dy = touchY - touchDownY;

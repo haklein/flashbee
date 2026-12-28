@@ -27,6 +27,17 @@ power-cycling. If touch is dead: check `D7` contact, fully unplug USB and
 battery for ~10 s, and confirm the display is the touch variant. No code
 change was needed.
 
+## Fix: swipe toggles the screen twice
+
+**Symptom.** While swiping, the settings screen appeared and then reverted
+before/at release.
+
+**Cause.** The touch controller's INT line can go high briefly mid-gesture,
+which `pollTouch()` treated as a release followed by a new touch.
+
+**Fix** (`src/main.ino`, `pollTouch()`): a release is only recognized after INT
+has stayed high for `TOUCH_RELEASE_MS` (120 ms). Taps respond ~0.1 s later.
+
 ## Change: distances shown in miles
 
 The on-screen distance is now in miles (`kmToMi()` in `src/main.ino`):
